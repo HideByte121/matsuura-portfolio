@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="専門学校でゲーム制作を学ぶ専門学生のポートフォリオ。自己紹介と制作作品をご紹介します。">
+  <meta name="description" content="松浦ひでゆきのゲーム制作ポートフォリオ。C++とDirectX 11での3Dモデル・アニメーション読み込み、Unityでのギミック・シェーダー実装を紹介します。">
   <title>松浦ひでゆき | ゲーム制作ポートフォリオ</title>
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/data.js" defer></script>
@@ -12,39 +12,41 @@
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
   <header class="site-header container">
-    <a class="brand" href="index.html">Portfolio</a>
+    <a class="brand" href="index.html">松浦ひでゆき</a>
     <nav aria-label="メインナビゲーション">
-      <a href="#about">About me</a><a href="#works">Works</a><a href="#contact">Contact</a>
+      <a href="#works">作品</a><a href="#about">自己紹介</a><a href="#contact">連絡先</a>
     </nav>
   </header>
   <main id="main" class="container">
     <section class="intro" aria-labelledby="intro-title">
-      <p class="eyebrow">GAME DEVELOPMENT PORTFOLIO</p>
-      <!-- 氏名はここを書き換えてください。 -->
-      <h1 id="intro-title">松浦ひでゆき</h1>
-      <p>専門学校でゲーム制作を学んでいます。</p>
+      <div>
+        <p class="eyebrow">ゲーム制作ポートフォリオ</p>
+        <h1 id="intro-title">松浦ひでゆき</h1>
+      </div>
+      <p class="intro-lead">C++／DirectX 11で3Dモデルとアニメーションの読み込み、Unityでギミックと床のディゾルブシェーダーを実装しました。</p>
+    </section>
+    <section class="section works-section" id="works" aria-label="作品一覧">
+      <h2>代表作</h2>
+      <div class="works-grid featured-grid" id="featuredWorks"></div>
+      <h2 class="other-works-title">その他の作品</h2>
+      <div class="works-grid other-works-grid" id="worksGrid"></div>
+      <noscript><p>作品一覧を表示するにはJavaScriptを有効にしてください。</p></noscript>
     </section>
     <section class="section" id="about" aria-labelledby="about-title">
-      <h2 id="about-title">About me <span>自己紹介</span></h2>
+      <h2 id="about-title">自己紹介</h2>
       <p>専門学校でゲーム制作を学んでいます。シェーダーの制作に興味があり、ゲームの見た目をつくる表現について学んでいきたいと考えています。</p>
       <dl class="facts">
-        <div><dt>使用言語</dt><dd class="skill-tags"><span>C</span><span>C++</span></dd></div>
-        <div><dt>使用ツール</dt><dd class="skill-tags"><span>Maya</span><span>Unity</span><span>Unreal Engine</span></dd></div>
+        <div><dt>使用言語</dt><dd class="skill-tags"><span>C</span><span>C++</span><span>C#</span><span>HLSL</span></dd></div>
+        <div><dt>使用ツール・API</dt><dd class="skill-tags"><span>DirectX 11</span><span>Unity</span><span>Unreal Engine</span><span>Maya</span></dd></div>
         <div><dt>興味のある分野</dt><dd>シェーダー制作</dd></div>
       </dl>
     </section>
-    <section class="section" id="works" aria-labelledby="works-title">
-      <h2 id="works-title">Works <span>作品一覧</span></h2>
-      <p class="section-note">作品を選ぶと詳細ページで、プレイ動画や制作内容、実装の工夫をご覧いただけます。</p>
-      <div class="works-grid" id="worksGrid"></div>
-      <noscript><p>作品一覧を表示するにはJavaScriptを有効にしてください。</p></noscript>
-    </section>
     <section class="section" id="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">Contact <span>連絡先</span></h2>
+      <h2 id="contact-title">連絡先</h2>
       <p>作品についてのご質問やご連絡は、メールでお願いします。</p>
       <div id="contactDetails"><p class="muted">メールアドレス準備中</p></div>
     </section>
   </main>
-  <footer class="container site-footer"><small>Game development portfolio</small></footer>
+  <footer class="container site-footer"><small>松浦ひでゆき</small></footer>
 </body>
 </html>

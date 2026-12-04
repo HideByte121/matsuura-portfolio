@@ -7,16 +7,16 @@ function element(tag, className, text) {
   return node;
 }
 
-function imageBlock(src, alt, className) {
+function imageBlock(src, alt, className, { loading = 'lazy', fallback = '画像準備中' } = {}) {
   const block = element('div', className);
-  const placeholder = () => block.replaceChildren(element('span', 'image-placeholder', '画像準備中'));
+  const placeholder = () => block.replaceChildren(element('span', 'image-placeholder', fallback));
   if (typeof src !== 'string' || !src.trim()) {
     placeholder();
     return block;
   }
   const image = element('img');
   image.alt = alt;
-  image.loading = 'lazy';
+  image.loading = loading;
   image.addEventListener('error', placeholder, { once: true });
   image.src = src;
   block.append(image);
@@ -58,29 +58,64 @@ function nativeVideoBlock(src, poster, title) {
 }
 
 const grid = document.querySelector('#worksGrid');
-if (grid) {
-  works.forEach(work => {
-    const card = element('a', 'work-card');
-    card.href = `work.html?id=${encodeURIComponent(work.id)}`;
-    card.setAttribute('aria-label', work.title + 'の詳細を見る');
-    const body = element('div', 'work-info');
-    body.append(element('h3', '', work.title), element('p', '', work.summary), element('p', 'work-tools', work.tools), element('span', 'detail-label', '詳細を見る →'));
-    const id = youtubeId(work);
-    const thumbnail = work.thumbnail || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
-    card.append(imageBlock(thumbnail, `${work.title}の作品画像`, 'work-card-media'), body);
-    grid.append(card);
+const featuredGrid = document.querySelector('#featuredWorks');
+
+function workCard(work, featured) {
+  const card = element('a', 'work-card');
+  card.href = `work.html?id=${encodeURIComponent(work.id)}`;
+  card.setAttribute('aria-label', work.title + 'の詳細を見る');
+  const body = element('div', 'work-info');
+  body.append(element('h3', '', work.title), element('p', 'work-tools', work.tools));
+  body.append(element('p', 'work-summary', work.summary));
+  if (featured && work.role) {
+    const role = element('p', 'work-role');
+    role.append(element('strong', '', '担当'), document.createTextNode(work.role));
+    body.append(role);
+  }
+  body.append(element('span', 'detail-label', '詳細を見る →'));
+  const id = youtubeId(work);
+  const thumbnail = work.thumbnail || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
+  const media = imageBlock(thumbnail, '', 'work-card-media', {
+    loading: featured ? 'eager' : 'lazy',
+    fallback: id || work.videoSrc ? 'プレイ動画あり' : '画像準備中'
   });
+  card.append(media, body);
+  return card;
+}
+
+if (grid && featuredGrid) {
+  const featured = featuredWorkIds.map(id => works.find(work => work.id === id)).filter(Boolean);
+  const otherWorks = works.filter(work => !featured.includes(work));
+  featuredGrid.append(...featured.map(work => workCard(work, true)));
+  grid.append(...otherWorks.map(work => workCard(work, false)));
 }
 
 function renderWork(detail, work) {
-  const title = element('h1', 'detail-title', work.title);
-  detail.append(title, element('p', 'detail-summary', work.summary));
-  const gallery = element('div', 'work-gallery');
+  const header = element('header', 'detail-header');
+  header.append(element('h1', 'detail-title', work.title), element('p', 'detail-summary', work.summary));
+  const facts = element('dl', 'detail-facts');
+  [['担当', work.role], ['使用技術', work.tools], ['制作人数', work.teamSize], ['制作期間', work.period]].forEach(([label, value]) => {
+    if (!value) return;
+    const row = element('div');
+    row.append(element('dt', '', label), element('dd', '', value));
+    facts.append(row);
+  });
+  if (facts.childElementCount) header.append(facts);
+
+  const gallery = element('section', 'work-gallery');
   const id = youtubeId(work);
+  const mediaLabel = work.videoLabel || (work.videoSrc || id ? 'プレイ動画' : '作品画像');
+  gallery.append(element('h2', '', mediaLabel));
+  if (work.videoCaption) gallery.append(element('p', 'video-caption', work.videoCaption));
+  if (work.technicalNotes?.length) {
+    const jump = element('a', 'implementation-link', '実装の工夫を見る ↓');
+    jump.href = '#implementation';
+    header.append(jump);
+  }
+  detail.append(header);
+
   if (work.videoSrc) {
-    const video = nativeVideoBlock(work.videoSrc, work.thumbnail, work.title + 'の' + (work.videoLabel || 'PV'));
-    if (work.videoLabel) video.prepend(element('h2', '', work.videoLabel));
-    gallery.append(video);
+    gallery.append(nativeVideoBlock(work.videoSrc, work.thumbnail, work.title + 'の' + mediaLabel));
   } else if (id) {
     gallery.append(videoBlock(work, id));
     const fallback = element('a', 'video-fallback', 'YouTubeで見る ↗');
@@ -96,23 +131,16 @@ function renderWork(detail, work) {
   detail.append(gallery);
   const overview = element('section', 'detail-section');
   overview.append(element('h2', '', '概要'), element('p', 'prose', work.description));
-  const facts = element('dl', 'facts');
-  [['制作期間', work.period], ['制作人数', work.teamSize], ['担当', work.role], ['使用技術', work.tools]].forEach(([label, value]) => {
-    if (!value) return;
-    const row = element('div');
-    row.append(element('dt', '', label), element('dd', '', value));
-    facts.append(row);
-  });
-  overview.append(facts);
   const highlights = element('section', 'detail-section');
   highlights.append(element('h2', '', '工夫した点'), element('p', 'prose', work.highlights));
   detail.append(overview, highlights);
   if (work.technicalNotes?.length) {
     const technical = element('section', 'detail-section technical-notes');
-    technical.append(element('h2', '', '実装で工夫したこと'), element('p', 'section-note', '課題に対して選んだ方法と、その実装を紹介します。'));
-    work.technicalNotes.forEach((note, index) => {
+    technical.id = 'implementation';
+    technical.append(element('h2', '', '実装の工夫'));
+    work.technicalNotes.forEach(note => {
       const section = element('section', 'technical-note');
-      section.append(element('h3', '', String(index + 1).padStart(2, '0') + ' / ' + note.title));
+      section.append(element('h3', '', note.title));
       const explanation = element('dl', 'technical-explanation');
       [['課題・狙い', note.problem], ['こう実装した', note.approach], ['工夫のポイント', note.point]].forEach(([label, text]) => {
         const row = element('div');

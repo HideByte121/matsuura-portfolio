@@ -1,6 +1,8 @@
 // 公開用のメールアドレス。空欄ではリンクを表示しません。
 const portfolio = { email: 'matsuura.hideyuki1111001@gmail.com' };
 
+const featuredWorkIds = ['primary', 'sample-02'];
+
 // 公開済みURLとの互換性のため、id は変更しません。
 // youtubeId はYouTube動画のID、videoSrc はMP4のパスです。
 const works = [
@@ -84,17 +86,40 @@ const works = [
   {
     id: 'sample-02',
     title: 'RE：TRACE',
-    summary: '行動を録画・再生し、過去の自分と協力して進む2Dパズルアクション。7人でのチーム制作で、ギミックとシェーダーを担当しました。',
-    tools: 'C# / Unity',
+    summary: '行動を記録・再生し、過去の自分と協力して進む2Dパズルアクション。',
+    tools: 'C# / Unity / HLSL',
     youtubeId: 'YBtmxOndqW8',
     thumbnail: '',
     images: [],
     description: '自分の移動やギミック操作を記録し、その動きを再現する「リプレイ」と協力してゴールを目指す2Dパズルアクションゲームです。複数のリプレイを組み合わせ、ボタン、動く床、シャッターなどを活用してステージを攻略します。Unityを使い、7人のチームで制作しました。',
     period: '約2か月',
     teamSize: '7人（チーム制作）',
-    role: 'ギミック制作・シェーダー制作',
+    role: '床のディゾルブシェーダー、ボタンなどのギミック',
     highlights: 'チームのメンバーがコードを変更せずに調整できるよう、ギミックの設定をUnityのインスペクターから操作できる形にしました。\n\n同じボタンでも異なる挙動に対応できるよう、C#の継承を活用して共通処理と個別の処理を整理しました。UnityとC#の使い方を学びながら実装し、制作の終盤にはシェーダー制作にも取り組みました。',
     technicalNotes: [
+      {
+        "title": "床の出現・消滅を、シェーダーと当たり判定で連動させる",
+        "problem": "床の表示を瞬時に切り替えるだけでなく、変化の途中も見せたいと考えました。その際、まだ見えない床に乗れてしまわないよう、当たり判定の切り替えも必要です。",
+        "approach": "ノイズと方向の値を組み合わせ、しきい値に応じて描画を切り抜くディゾルブシェーダーを用意しました。境界には発光色を加え、C#から消滅量を時間で変化させています。演出中は当たり判定を無効にし、出現完了後に有効にします。",
+        "point": "MaterialPropertyBlockを使い、共有マテリアル自体を変更せずに床ごとの消滅量を渡しています。消滅完了後には点線ガイドを表示し、床が存在する場所を残す構成です。描画の演出とゲーム上の状態を、完了コールバックでつないでいます。",
+        "snippets": [
+          {
+            "source": "Shader/DisappearFloorDissolve.shader / 166–187行（抜粋）",
+            "language": "hlsl",
+            "code": "float dissolvePattern = lerp(\n    noiseValue,\n    directionValue,\n    saturate(_DirectionInfluence));\nfloat dissolveAmount = saturate(_DissolveAmount);\n\nclip(dissolvePattern - dissolveAmount - 0.0001);\n\nfloat edgeMask = 1.0 - smoothstep(\n    dissolveAmount,\n    dissolveAmount + _EdgeWidth,\n    dissolvePattern);\nfloat activeEffect = step(0.0001, dissolveAmount)\n    * step(dissolveAmount, 0.9999);\nedgeMask *= activeEffect;\n\nspriteColor.rgb = lerp(\n    spriteColor.rgb,\n    _EdgeColor.rgb * _EdgeStrength,\n    saturate(edgeMask * _EdgeColor.a));\nspriteColor.rgb *= spriteColor.a;\nreturn spriteColor;"
+          },
+          {
+            "source": "Scripts/DisappearFloorVisualEffect.cs / 174–179行（抜粋）",
+            "language": "csharp",
+            "code": "private void ApplyDissolveAmount(float amount)\n{\n    targetRenderer.GetPropertyBlock(propertyBlock);\n    propertyBlock.SetFloat(DissolveAmountId, amount);\n    targetRenderer.SetPropertyBlock(propertyBlock);\n}"
+          },
+          {
+            "source": "Scripts/modify/DisappearFloor.cs / 79–101行（抜粋）",
+            "language": "csharp",
+            "code": "// 演出中は見えない床へ乗ったり、点線が重なったりしないようにします。\nif (targetCollider != null)\n    targetCollider.enabled = false;\n\nif (hiddenGuideSprite != null)\n    hiddenGuideSprite.enabled = false;\n\nif (visible)\n{\n    visualEffect.PlayAppear(() =>\n    {\n        if (targetCollider != null)\n            targetCollider.enabled = true;\n    });\n}\nelse\n{\n    visualEffect.PlayDisappear(() =>\n    {\n        if (hiddenGuideSprite != null)\n            hiddenGuideSprite.enabled = true;\n    });\n}"
+          }
+        ]
+      },
       {
         "title": "チームで設定しやすい、共通のボタン設計",
         "problem": "チームでステージを組む際、ボタンの接続先や判定対象を変えるたびにコードを修正する手間を減らしたいと考えました。",
@@ -158,29 +183,6 @@ const works = [
             "code": "private void FixedUpdate()\n{\n    if (!isInitialized) return;\n\n    // ボタン信号が変化していなくても、現在の割合から目標位置を維持する\n    UpdateTargetPosition();\n    MoveToTarget();\n}\n\nprotected override void CheckState()\n{\n    // ボタンイベントでは目標位置だけを更新し、Rigidbodyの移動はFixedUpdateで行う\n    if (!isInitialized) return;\n    UpdateTargetPosition();\n}\n\nprivate void UpdateTargetPosition()\n{\n    int safeRequiredPressCount = Mathf.Max(1, requiredPressCount);\n    float openRate = Mathf.Clamp01((float)currentPressCount / safeRequiredPressCount);\n    targetPosition = Vector2.Lerp(deactivatedPosition, activatedPosition, openRate);\n}"
           }
         ]
-      },
-      {
-        "title": "床の出現・消滅を、シェーダーと当たり判定で連動させる",
-        "problem": "床の表示を瞬時に切り替えるだけでなく、変化の途中も見せたいと考えました。その際、まだ見えない床に乗れてしまわないよう、当たり判定の切り替えも必要です。",
-        "approach": "ノイズと方向の値を組み合わせ、しきい値に応じて描画を切り抜くディゾルブシェーダーを用意しました。境界には発光色を加え、C#から消滅量を時間で変化させています。演出中は当たり判定を無効にし、出現完了後に有効にします。",
-        "point": "MaterialPropertyBlockを使い、共有マテリアル自体を変更せずに床ごとの消滅量を渡しています。消滅完了後には点線ガイドを表示し、床が存在する場所を残す構成です。描画の演出とゲーム上の状態を、完了コールバックでつないでいます。",
-        "snippets": [
-          {
-            "source": "Shader/DisappearFloorDissolve.shader / 166–187行（抜粋）",
-            "language": "hlsl",
-            "code": "float dissolvePattern = lerp(\n    noiseValue,\n    directionValue,\n    saturate(_DirectionInfluence));\nfloat dissolveAmount = saturate(_DissolveAmount);\n\nclip(dissolvePattern - dissolveAmount - 0.0001);\n\nfloat edgeMask = 1.0 - smoothstep(\n    dissolveAmount,\n    dissolveAmount + _EdgeWidth,\n    dissolvePattern);\nfloat activeEffect = step(0.0001, dissolveAmount)\n    * step(dissolveAmount, 0.9999);\nedgeMask *= activeEffect;\n\nspriteColor.rgb = lerp(\n    spriteColor.rgb,\n    _EdgeColor.rgb * _EdgeStrength,\n    saturate(edgeMask * _EdgeColor.a));\nspriteColor.rgb *= spriteColor.a;\nreturn spriteColor;"
-          },
-          {
-            "source": "Scripts/DisappearFloorVisualEffect.cs / 174–179行（抜粋）",
-            "language": "csharp",
-            "code": "private void ApplyDissolveAmount(float amount)\n{\n    targetRenderer.GetPropertyBlock(propertyBlock);\n    propertyBlock.SetFloat(DissolveAmountId, amount);\n    targetRenderer.SetPropertyBlock(propertyBlock);\n}"
-          },
-          {
-            "source": "Scripts/modify/DisappearFloor.cs / 79–101行（抜粋）",
-            "language": "csharp",
-            "code": "// 演出中は見えない床へ乗ったり、点線が重なったりしないようにします。\nif (targetCollider != null)\n    targetCollider.enabled = false;\n\nif (hiddenGuideSprite != null)\n    hiddenGuideSprite.enabled = false;\n\nif (visible)\n{\n    visualEffect.PlayAppear(() =>\n    {\n        if (targetCollider != null)\n            targetCollider.enabled = true;\n    });\n}\nelse\n{\n    visualEffect.PlayDisappear(() =>\n    {\n        if (hiddenGuideSprite != null)\n            hiddenGuideSprite.enabled = true;\n    });\n}"
-          }
-        ]
       }
     ],
     links: []
@@ -203,13 +205,15 @@ const works = [
   {
     id: 'primary',
     title: 'PRIMARY',
-    summary: '色を切り替えながら戦う3Dアクション。10人で制作し、FBXモデルとアニメーションの読み込み、ボスの挙動と攻撃を担当しました。',
+    summary: '赤・緑・青のフォームを切り替えて戦う3Dアクション。',
     tools: 'C++ / DirectX 11 / Autodesk FBX SDK',
     videoSrc: 'assets/primary/primary-pv.mp4',
+    videoLabel: 'チームPV',
+    videoCaption: 'PV内のタイトルは「RIXIS」です。',
     thumbnail: 'assets/primary/primary-cover.jpg',
-    description: '色を奪われた世界を舞台に、赤・緑・青のフォームを切り替えて戦う3Dアクションゲームです。10人でチーム制作しました。PVでは「RIXIS」のタイトルで紹介しています。',
+    description: '色を奪われた世界を舞台に、赤・緑・青のフォームを切り替えて戦う3Dアクションゲームです。',
     teamSize: '10人（チーム制作）',
-    role: 'FBX読み込み機能、アニメーション読み込み、ボスの挙動制御・攻撃の実装',
+    role: 'FBXモデル・アニメーションの読み込み、ボスの挙動・攻撃制御',
     highlights: 'FBXから取得したメッシュやボーンを描画に使える形に変換しました。ボスの処理では、行動が切り替わる条件と、個々の攻撃で実行する処理を分けています。',
     technicalNotes: [
       {
@@ -236,7 +240,7 @@ const works = [
   {
     id: "falling-puzzle",
     title: "落ち物パズルゲーム",
-    summary: "3個組のピースを入れ替え、縦・横・斜めに同じ種類をそろえて消すパズルゲーム。盤面を構造体の二次元配列で管理しました。",
+    summary: "縦・横・斜めの一致をまとめて判定し、消去・列詰め・再判定で連鎖を処理するパズルゲーム。",
     tools: "C++ / DirectX 11",
     videoSrc: "assets/falling-puzzle/play.mp4",
     videoLabel: "プレイ動画",
