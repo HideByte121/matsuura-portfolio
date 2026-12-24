@@ -227,19 +227,93 @@ const works = [
         title: 'ボーンの動きに合わせてモデルの頂点を動かす',
         problem: '関節の周りでは、複数のボーンが一つの頂点に影響します。どのボーンの動きをどれだけ反映するかを、頂点ごとに描画側へ渡す必要がありました。',
         approach: 'FBX SDKでモデルを三角形に分割し、シーンの階層をたどってメッシュを集めました。各メッシュのスキン情報から、ボーンごとに影響を受ける制御点とその重みを読み取り、制御点ごとの一覧に組み直しました。',
-        point: '一つの頂点に持たせるボーンは、影響が大きい順に最大4本です。選んだ重みの合計が1になるように調整し、ボーン番号と一緒にDirectX 11の頂点バッファに格納しました。'
+        point: '一つの頂点に持たせるボーンは、影響が大きい順に最大4本です。選んだ重みの合計が1になるように調整し、ボーン番号と一緒にDirectX 11の頂点バッファに格納しました。',
+        snippets: [
+          {
+            source: '重みの大きい順に4本まで保持（Model.cpp 252–269行）',
+            code: "for (int slot = 0; slot < 4; ++slot)\n{\n    if (weight > skinWeights[ctrlIdx].boneWeights[slot])\n    {\n        // 既存ウェイトを右へシフト（より小さいウェイトを右へずらす）\n        for (int shift = 3; shift > slot; --shift)\n        {\n            skinWeights[ctrlIdx].boneWeights[shift] =\n                skinWeights[ctrlIdx].boneWeights[shift - 1];\n            skinWeights[ctrlIdx].boneIndices[shift] =\n                skinWeights[ctrlIdx].boneIndices[shift - 1];\n        }\n        // 新しいウェイトを挿入\n        skinWeights[ctrlIdx].boneWeights[slot] = weight;\n        skinWeights[ctrlIdx].boneIndices[slot] = boneIndex;\n        break;\n    }\n}"
+          },
+          {
+            source: '制御点ごとに重みを正規化（Model.cpp 277–297行）',
+            code: "for (int i = 0; i < controlPointCount; ++i)\n{\n    // 4つのウェイト値を合算\n    float total = skinWeights[i].boneWeights[0] +\n        skinWeights[i].boneWeights[1] +\n        skinWeights[i].boneWeights[2] +\n        skinWeights[i].boneWeights[3];\n\n    if (total > 0.0001f)\n    {\n        // 各ウェイトをtotalで割って正規化（合計が1.0になる）\n        for (int b = 0; b < 4; ++b)\n            skinWeights[i].boneWeights[b] /= total;\n    }\n    else\n    {\n        // スキンウェイトがない場合、デフォルトでボーン0に全ウェイトを割り当て\n        // 注: この場合、モデルはボーン0の影響のみを受けます\n        skinWeights[i].boneWeights[0] = 1.0f;\n    }\n}"
+          }
+        ]
       },
       {
         title: 'ボーンの名前検索を毎フレームの処理から外す',
+        codeLabel: 'テスト版と改善後のコードを比較する',
         problem: 'テスト版では、姿勢を更新するたびに各ボーンの名前を使って、FBXのシーンから対応するノードを探していました。再生中は同じノードを何度も検索することになります。',
         approach: '本制作では、モデルの読み込み時にボーンを登録する段階で、対応するノードへの参照も保存しました。描画時はその参照を使い、AnimationControllerから受け取った再生時刻の姿勢をEvaluateGlobalTransformで求めます。',
-        point: '読み込み時に確定するボーンとノードの対応を再利用しています。毎フレーム求めた姿勢は、Y軸とZ軸を入れ替えてから、基準姿勢との差を反映するためのオフセット行列と組み合わせました。'
+        point: '読み込み時に確定するボーンとノードの対応を再利用しています。毎フレーム求めた姿勢は、Y軸とZ軸を入れ替えてから、基準姿勢との差を反映するためのオフセット行列と組み合わせました。',
+        snippets: [
+          {
+            source: 'テスト版 ｜ 更新時に名前で検索（ModelFBX.cpp 813–814行）',
+            highlight: 'scene->FindNodeByName(bone.name.c_str())',
+            code: "const Bone& bone = model->bones[i];\nFbxNode* boneNode = scene->FindNodeByName(bone.name.c_str());"
+          },
+          {
+            source: '改善後 ｜ 更新時に参照を取得（Model.cpp 1359–1360行）',
+            highlight: 'bone.cachedNode',
+            code: "const Bone& bone = model->bones[i];\nFbxNode* boneNode = bone.cachedNode;"
+          },
+          {
+            source: '改善後 ｜ 読み込み時に参照を保存（Model.cpp 1287–1292行）',
+            highlight: 'model->bones[index].cachedNode = linkNode;',
+            code: "int index = static_cast<int>(model->bones.size());\nmodel->boneNameToIndex[boneName] = index;\nmodel->bones.push_back(bone);\n\n// ★ ノードをキャッシュ（追加）\nmodel->bones[index].cachedNode = linkNode;"
+          },
+          {
+            source: '改善後 ｜ 再生時刻からボーン行列を計算（Model.cpp 1362–1387行）',
+            code: "if (boneNode)\n{\n    FbxAMatrix globalTransform = boneNode->EvaluateGlobalTransform(fbxTime);\n\n    XMMATRIX currentPose = XMMatrixSet(\n        (float)globalTransform.Get(0, 0), (float)globalTransform.Get(1, 0),\n        (float)globalTransform.Get(2, 0), (float)globalTransform.Get(3, 0),\n\n        (float)globalTransform.Get(0, 1), (float)globalTransform.Get(1, 1),\n        (float)globalTransform.Get(2, 1), (float)globalTransform.Get(3, 1),\n\n        (float)globalTransform.Get(0, 2), (float)globalTransform.Get(1, 2),\n        (float)globalTransform.Get(2, 2), (float)globalTransform.Get(3, 2),\n\n        (float)globalTransform.Get(0, 3), (float)globalTransform.Get(1, 3),\n        (float)globalTransform.Get(2, 3), (float)globalTransform.Get(3, 3)\n    );\n\n    currentPose = XMMatrixMultiply(XMMatrixMultiply(axisConvert, currentPose), axisConvert);\n\n    outMatrices[i] = XMMatrixMultiply(currentPose, bone.offsetMatrix);\n}\nelse\n{\n    outMatrices[i] = XMMatrixIdentity();\n}"
+          }
+        ]
+      },
+      {
+        title: 'ボスの行動に合わせてアニメーションを再生する',
+        problem: '待機中は同じ動きを繰り返し、攻撃に移った後は、次の待機に備えて再生位置を先頭に戻す必要がありました。',
+        approach: '待機状態に入るとPlayLoopを呼び、ボスが降り終わって攻撃に移るときにStopを呼びます。再生中はAnimationControllerが更新ごとに再生時刻を1/60秒ずつ進めます。',
+        point: 'ボス側で再生と停止のタイミングを決め、再生時刻はAnimationControllerで管理しました。一時停止では現在の時刻を保持し、停止では0秒に戻します。',
+        snippets: [
+          {
+            source: '待機開始時にループ再生を指定（EnemyBoss.cpp 245–250行）',
+            code: "void EnemyBoss_IdleState::OnEnter(EnemyBoss* owner)\n{\n\tFrameNo = 0;\n\tFrameTotalCount = 60;\n\towner->GetAnimationController()->PlayLoop();\n}"
+          },
+          {
+            source: 'ループ再生の設定（AnimationController.cpp 26–31行）',
+            code: "void AnimationController::PlayLoop(void)\n{\n\tIsAnimation = true;\n\tIsReverse = false;\n\tIsLoop = true;\n}"
+          },
+          {
+            source: '一時停止と停止の違い（AnimationController.cpp 36–50行）',
+            code: "void AnimationController::Pause(void)\n{\n\tIsAnimation = false;\n\tIsReverse = false;\n}\n\n// ===================================================\n// 停止\n// ===================================================\nvoid AnimationController::Stop(void)\n{\n\tIsAnimation = false;\n\tIsReverse = false;\n\tcurrentTime = 0.0f;\n}"
+          },
+          {
+            source: '再生方向に応じて時刻を更新（AnimationController.cpp 55–69行）',
+            code: "void AnimationController::Update(void)\n{\n\tif (!IsAnimation) return;\n\n\t// 逆再生がオンだったら\n\tif (IsReverse) currentTime -= 1.0f / 60.0f;\n\telse currentTime += 1.0f / 60.0f;\n\n\t// 時間が0を下回ったら\n\tif (currentTime < 0.0f)\n\t{\n\t\tIsAnimation = false;\n\t\tcurrentTime = 0.0f;\n\t}\n}"
+          }
+        ]
       },
       {
         title: 'ボスの行動の切り替えと、攻撃ごとの処理を分ける',
         problem: 'プレイヤーとの位置関係でボスの行動を変えながら、複数の攻撃をそれぞれの実行手順で動かす必要がありました。',
         approach: '待機・追跡・攻撃を状態に分け、攻撃に入るときに技を選びます。例えば、大きな触手を使う技では、ボスに所定の位置への移動を指示し、左右の触手を起動します。その後は技ごとに用意した更新処理で動きを制御します。',
-        point: '攻撃状態を抜けるときは、どの技でも攻撃判定を無効にし、触手を停止します。この処理を状態終了時のOnExitにまとめ、攻撃が途中で中断されても判定が残らないようにしました。'
+        point: '攻撃状態を抜けるときは、どの技でも攻撃判定を無効にし、触手を停止します。この処理を状態終了時のOnExitにまとめ、攻撃が途中で中断されても判定が残らないようにしました。',
+        snippets: [
+          {
+            source: '待機から追跡・攻撃への遷移条件（EnemyBoss.cpp 181–191行）',
+            code: "// ENEMY_IDLE → ENEMY_CHASE\nFSM->AddTransition(ENEMY_STATE[ENEMY_IDLE], ENEMY_STATE[ENEMY_CHASE], [](Character* owner) {\n\tauto enemyBoss = static_cast<EnemyBoss*>(owner);\n\treturn enemyBoss->IsInArea && !enemyBoss->IsInAttackArea; // 判断の条件\n\t});\n\n// ENEMY_IDLE → ENEMY_ATTACK\nFSM->AddTransition(ENEMY_STATE[ENEMY_IDLE], ENEMY_STATE[ENEMY_ATTACK], [](Character* owner) {\n\tauto enemyBoss = static_cast<EnemyBoss*>(owner);\n\treturn enemyBoss->IsAttack;\n\t});"
+          },
+          {
+            source: '攻撃開始時に左右の触手を起動（EnemyBoss.cpp 355–363行）',
+            code: "case EnemyBoss_AttackState::ATTACK_SUMMON_TALL_TENTACLE:\n\t// 指定位置に移動\n\t// ※フィールドの奥の真ん中\n\tsettingPos = owner->GetSpecificAttackPosition();\n\towner->SetMove(settingPos);\n\n\towner->GetRightTallTentacle()->Activate();\n\towner->GetLeftTallTentacle()->Activate();\n\tbreak;"
+          },
+          {
+            source: '両方の触手が停止したらボスを移動（EnemyBoss.cpp 445–457行）',
+            code: "void EnemyBoss_AttackState::UpdateSummonTallTentacle(EnemyBoss* owner)\n{\n\t// 触手がどっちも非アクティブになったら\n\tif (!owner->GetRightTallTentacle()->IsActive() &&\n\t\t!owner->GetLeftTallTentacle()->IsActive())\n\t{\n\t\t// 現在位置より100.0f下に移動する\n\t\tstatic XMFLOAT3 settingPos;\n\t\tsettingPos = owner->GetPosition();\n\t\tsettingPos.y -= 100.0f;\n\t\towner->SetMove(settingPos);\n\t}\n}"
+          },
+          {
+            source: 'OnExitで攻撃判定と触手をリセット（EnemyBoss.cpp 387–390行）',
+            code: "owner->ResetAttackCountDown();\t\t\t// 攻撃終わったら攻撃のカウンターをリセットする\nowner->SetAttackCollisionOnOff(false);\t// もし攻撃の途中で攻撃されたら、こっちに攻撃フラグとコリジョンを閉じる\nowner->SetIsAttack(false);\nowner->DeactivateTentacles();\t\t\t// 触手を消す"
+          }
+        ]
       }
     ],
     bossAttacks: []

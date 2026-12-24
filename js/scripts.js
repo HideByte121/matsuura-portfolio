@@ -222,13 +222,21 @@ function renderWork(detail, work) {
       section.append(explanation);
       if (note.snippets?.length) {
         const disclosure = element('details', 'code-disclosure');
-        disclosure.append(element('summary', '', '関連するコードを見る'));
+        disclosure.append(element('summary', '', note.codeLabel || '関連するコードを見る'));
         note.snippets.forEach(snippet => {
           disclosure.append(element('p', 'source-caption', snippet.source));
           const pre = element('pre', 'source-code');
           pre.tabIndex = 0;
           pre.setAttribute('aria-label', snippet.source + 'のコード抜粋');
-          pre.append(element('code', 'language-' + (snippet.language || 'cpp'), snippet.code));
+          const code = element('code', 'language-' + (snippet.language || 'cpp'));
+          const start = snippet.highlight ? snippet.code.indexOf(snippet.highlight) : -1;
+          if (start >= 0) {
+            code.append(snippet.code.slice(0, start), element('mark', '', snippet.highlight),
+              snippet.code.slice(start + snippet.highlight.length));
+          } else {
+            code.textContent = snippet.code;
+          }
+          pre.append(code);
           disclosure.append(pre);
         });
         section.append(disclosure);
