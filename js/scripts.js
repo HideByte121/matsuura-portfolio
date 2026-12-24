@@ -68,6 +68,16 @@ function workThumbnail(work, className, loading) {
   });
 }
 
+function hasTeamRole(work) {
+  return work.role && work.teamSize?.includes('チーム制作');
+}
+
+function teamRole(work) {
+  const role = element('span', 'team-role');
+  role.append(element('span', 'role-label', '担当'), element('strong', '', work.role));
+  return role;
+}
+
 function setupSelector(menu) {
   const ordered = featuredWorkIds.map(workById).filter(Boolean);
   const preview = document.querySelector('#preview');
@@ -85,8 +95,10 @@ function setupSelector(menu) {
     const caption = element('div', 'preview-caption');
     caption.append(element('span', 'tools', work.tools), element('span', 'detail-label', '詳細を見る →'));
     link.append(media, caption);
-    const summary = work.summary + (work.role ? work.role + 'を担当しました。' : '');
-    preview.replaceChildren(link, element('p', '', summary));
+    const summary = element('p', '', work.summary);
+    preview.replaceChildren(link, summary);
+    if (hasTeamRole(work)) preview.append(teamRole(work));
+    else if (work.role) summary.append(work.role + 'を担当しました。');
   }
 
   const buttons = ordered.map((work, i) => {
@@ -129,6 +141,7 @@ function renderArchive(archive) {
       if (work.id === selectedWork) link.classList.add('last-viewed');
       const info = element('div');
       info.append(element('strong', '', work.title), element('small', '', work.tools));
+      if (hasTeamRole(work)) info.append(teamRole(work));
       const arrow = element('span', '', '→');
       arrow.setAttribute('aria-hidden', 'true');
       link.append(workThumbnail(work, 'archive-thumb', 'lazy'), info, arrow);
@@ -155,7 +168,7 @@ function renderWork(detail, work) {
   const term = workTerms.find(item => item.ids.includes(work.id));
   [['担当', work.role], ['使用技術', work.tools], ['制作人数', work.teamSize], ['制作時期', term?.label], ['制作期間', work.period]].forEach(([label, value]) => {
     if (!value) return;
-    const row = element('div');
+    const row = element('div', label === '担当' && hasTeamRole(work) ? 'team-role' : '');
     row.append(element('dt', '', label), element('dd', '', value));
     facts.append(row);
   });

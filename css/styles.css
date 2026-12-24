@@ -51,8 +51,8 @@ p { margin: 0 0 18px; }
 .archive-term li + li { border-top: 1px dotted var(--line); }
 .archive-link { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 10px; text-decoration: none; }
 .archive-link:hover, .archive-link.last-viewed { background: var(--soft); text-decoration: none; }
-.archive-link:hover strong { text-decoration: underline; }
-.archive-link strong { font-size: 18px; }
+.archive-link:hover div > strong { text-decoration: underline; }
+.archive-link div > strong { font-size: 18px; }
 .archive-link small { display: block; font: 14px/1.6 var(--mono); color: var(--muted); }
 .archive-link > span { color: var(--accent); font-size: 22px; }
 .archive-thumb { aspect-ratio: 16 / 9; display: grid; place-items: center; grid-template: 100% / 100%; background: var(--soft); font-size: 12px; overflow: hidden; }
@@ -112,7 +112,7 @@ p { margin: 0 0 18px; }
   .archive-term { grid-template-columns: 1fr; padding-block: 6px; }
   .archive-term h3 { font-size: 15px; margin: 8px 0 0; }
   .archive-link { grid-template-columns: 25% minmax(0, 1fr) auto; gap: 9px; padding-inline: 0; }
-  .archive-link strong { font-size: 15px; }
+  .archive-link div > strong { font-size: 15px; }
   .archive-link small { font-size: 12px; }
   .archive-thumb .image-placeholder { padding: 0; }
   .archive-jump { justify-self: end; }
@@ -148,6 +148,25 @@ p { margin: 0 0 18px; }
 .detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; padding: 13px 16px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
 .detail-facts dt { font-size: 12px; color: var(--accent); }
 .detail-facts dd { margin: 0; font-size: 14px; line-height: 1.55; font-weight: 600; }
+.team-role {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.team-role .role-label, .team-role dt {
+  flex: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+.archive-link .team-role { font-size: 14px; }
+.detail-facts .team-role { grid-column: 1 / -1; margin-top: 0; }
+.team-role dd { font-size: 16px; font-weight: 700; }
 .implementation-link { display: inline-block; color: var(--accent); font-size: 14px; }
 .work-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .work-gallery h2 { font-size: 20px; margin: 0; }
