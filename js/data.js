@@ -3,6 +3,13 @@ const portfolio = { email: 'matsuura.hideyuki1111001@gmail.com' };
 
 const featuredWorkIds = ['primary', 'sample-02'];
 
+// 4月始まりの年度。新しい学期から、各学期内は表示順に並べる。
+const workTerms = [
+  { label: '2026年度 前期', ids: ['sample-02', 'sample-03'] },
+  { label: '2025年度 後期', ids: ['primary'] },
+  { label: '2025年度 前期', ids: ['falling-puzzle', 'sample-01'] }
+];
+
 // 公開済みURLとの互換性のため、id は変更しません。
 // youtubeId はYouTube動画のID、videoSrc はMP4のパスです。
 const works = [

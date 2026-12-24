@@ -57,44 +57,103 @@ function nativeVideoBlock(src, poster, title) {
   return block;
 }
 
-const grid = document.querySelector('#worksGrid');
-const featuredGrid = document.querySelector('#featuredWorks');
+const workById = id => works.find(work => work.id === id);
+const selectedWork = new URLSearchParams(location.search).get('work');
 
-function workCard(work, featured) {
-  const card = element('a', 'work-card');
-  card.href = `work.html?id=${encodeURIComponent(work.id)}`;
-  card.setAttribute('aria-label', work.title + 'の詳細を見る');
-  const body = element('div', 'work-info');
-  body.append(element('h3', '', work.title), element('p', 'work-tools', work.tools));
-  body.append(element('p', 'work-summary', work.summary));
-  if (featured && work.role) {
-    const role = element('p', 'work-role');
-    role.append(element('strong', '', '担当'), document.createTextNode(work.role));
-    body.append(role);
-  }
-  body.append(element('span', 'detail-label', '詳細を見る →'));
+function workThumbnail(work, className, loading) {
   const id = youtubeId(work);
-  const thumbnail = work.thumbnail || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
-  const media = imageBlock(thumbnail, '', 'work-card-media', {
-    loading: featured ? 'eager' : 'lazy',
-    fallback: id || work.videoSrc ? 'プレイ動画あり' : '画像準備中'
+  const thumbnail = work.thumbnail || (id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : '');
+  return imageBlock(thumbnail, '', className, {
+    loading, fallback: id || work.videoSrc ? '動画あり' : work.title
   });
-  card.append(media, body);
-  return card;
 }
 
-if (grid && featuredGrid) {
-  const featured = featuredWorkIds.map(id => works.find(work => work.id === id)).filter(Boolean);
-  const otherWorks = works.filter(work => !featured.includes(work));
-  featuredGrid.append(...featured.map(work => workCard(work, true)));
-  grid.append(...otherWorks.map(work => workCard(work, false)));
+function setupSelector(menu) {
+  const ordered = featuredWorkIds.map(workById).filter(Boolean);
+  const preview = document.querySelector('#preview');
+  const count = document.querySelector('#workCount');
+  const number = n => String(n).padStart(2, '0');
+
+  function select(index) {
+    const work = ordered[index];
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    count.textContent = number(index + 1) + ' / ' + number(ordered.length);
+    const link = element('a', 'preview-link');
+    link.href = 'work.html?id=' + encodeURIComponent(work.id);
+    link.setAttribute('aria-label', work.title + 'の詳細を見る');
+    const media = workThumbnail(work, 'preview-media', 'eager');
+    const caption = element('div', 'preview-caption');
+    caption.append(element('span', 'tools', work.tools), element('span', 'detail-label', '詳細を見る →'));
+    link.append(media, caption);
+    const summary = work.summary + (work.role ? work.role + 'を担当しました。' : '');
+    preview.replaceChildren(link, element('p', '', summary));
+  }
+
+  const buttons = ordered.map((work, i) => {
+    const button = element('button');
+    const title = element('span', '', work.title);
+    const term = workTerms.find(item => item.ids.includes(work.id));
+    const people = work.teamSize?.split('（')[0];
+    title.append(element('small', '', [term?.label, people].filter(Boolean).join(' ／ ')));
+    button.append(title);
+    button.type = 'button';
+    button.setAttribute('aria-controls', 'preview');
+    button.addEventListener('click', () => select(i));
+    button.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = (i + step + buttons.length) % buttons.length;
+      buttons[next].focus();
+      select(next);
+    });
+    menu.append(button);
+    return button;
+  });
+  if (buttons.length) select(Math.max(0, ordered.findIndex(work => work.id === selectedWork)));
 }
+
+function renderArchive(archive) {
+  const remaining = new Set(works);
+  function addGroup(label, entries) {
+    if (!entries.length) return;
+    const group = element('section', 'archive-term');
+    const list = element('ul');
+    group.append(element('h3', '', label), list);
+    for (const work of entries) {
+      remaining.delete(work);
+      const item = element('li');
+      const link = element('a', 'archive-link');
+      link.href = 'work.html?id=' + encodeURIComponent(work.id);
+      if (work.id === selectedWork) link.classList.add('last-viewed');
+      const info = element('div');
+      info.append(element('strong', '', work.title), element('small', '', work.tools));
+      const arrow = element('span', '', '→');
+      arrow.setAttribute('aria-hidden', 'true');
+      link.append(workThumbnail(work, 'archive-thumb', 'lazy'), info, arrow);
+      item.append(link);
+      list.append(item);
+    }
+    archive.append(group);
+  }
+  for (const term of workTerms) {
+    addGroup(term.label, term.ids.map(workById).filter(work => remaining.has(work)));
+  }
+  addGroup('その他の作品', [...remaining]);
+}
+
+const menu = document.querySelector('#workMenu .featured');
+if (menu) setupSelector(menu);
+const archive = document.querySelector('#workArchive');
+if (archive) renderArchive(archive);
 
 function renderWork(detail, work) {
   const header = element('header', 'detail-header');
   header.append(element('h1', 'detail-title', work.title), element('p', 'detail-summary', work.summary));
   const facts = element('dl', 'detail-facts');
-  [['担当', work.role], ['使用技術', work.tools], ['制作人数', work.teamSize], ['制作期間', work.period]].forEach(([label, value]) => {
+  const term = workTerms.find(item => item.ids.includes(work.id));
+  [['担当', work.role], ['使用技術', work.tools], ['制作人数', work.teamSize], ['制作時期', term?.label], ['制作期間', work.period]].forEach(([label, value]) => {
     if (!value) return;
     const row = element('div');
     row.append(element('dt', '', label), element('dd', '', value));
@@ -209,7 +268,8 @@ if (detail) {
     document.title = `${work.title} | Portfolio`;
     renderWork(detail, work);
     const back = element('a', 'back-link bottom-back', '← 作品一覧に戻る');
-    back.href = 'index.html#works';
+    back.href = 'index.html?work=' + encodeURIComponent(work.id) + '#works';
+    document.querySelectorAll('a[href="index.html#works"]').forEach(link => link.href = back.href);
     detail.append(back);
   }
 }

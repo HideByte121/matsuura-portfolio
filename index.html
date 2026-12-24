@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="松浦ひでゆきのゲーム制作ポートフォリオ。C++とDirectX 11での3Dモデル・アニメーション読み込み、Unityでのギミック・シェーダー実装を紹介します。">
+  <meta name="description" content="松浦ひでゆきのゲーム制作ポートフォリオ。操作感やUIを通じて、遊びやすいゲームを作る方法を学んでいます。チーム制作で担当したボスの制御やギミックの実装を紹介します。">
   <title>松浦ひでゆき | ゲーム制作ポートフォリオ</title>
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/data.js" defer></script>
@@ -11,36 +11,79 @@
 </head>
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
-  <header class="site-header container">
-    <a class="brand" href="index.html">松浦ひでゆき</a>
-    <nav aria-label="メインナビゲーション">
-      <a href="#works">作品</a><a href="#about">自己紹介</a><a href="#contact">連絡先</a>
-    </nav>
+  <header class="container mast">
+    <span><svg viewBox="0 0 15 10" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 2h2V1h9v1h2v2h1v5h-1v1h-2V9h-1V8H4v1H3v1H1V9H0V4h1zM3 3v1H2v1h1v1h1V5h1V4H4V3zm7 1v1h1V4zm2-1v1h1V3z"/></svg>GAME PORTFOLIO</span>
+    <span>PROGRAMMING</span>
   </header>
   <main id="main" class="container">
-    <section class="intro" aria-labelledby="intro-title">
+    <section id="about" class="intro" aria-labelledby="intro-title">
       <div>
-        <p class="eyebrow">ゲーム制作ポートフォリオ</p>
         <h1 id="intro-title">松浦ひでゆき</h1>
+        <p class="roman">HIDEYUKI MATSUURA</p>
       </div>
-      <p class="intro-lead">C++／DirectX 11で3Dモデルとアニメーションの読み込み、Unityでギミックと床のディゾルブシェーダーを実装しました。</p>
+      <div class="intro-copy">
+        <p>専門学校でゲーム制作を学んでいます。今は特に、キャラクターを思いどおりに動かせる操作感や、次に何ができるかがひと目でわかるUIに興味があります。自分でも実装を試しながら、遊びやすいゲームを作る方法を探っています。</p>
+        <p>コードを書くときは、後から読んでも処理の流れを追いやすいように心がけています。『PRIMARY』では、ボスが次の行動を決める処理と、攻撃ごとの動きを制御する処理を分けました。</p>
+      </div>
     </section>
-    <section class="section works-section" id="works" aria-label="作品一覧">
-      <h2>代表作</h2>
-      <div class="works-grid featured-grid" id="featuredWorks"></div>
-      <h2 class="other-works-title">その他の作品</h2>
-      <div class="works-grid other-works-grid" id="worksGrid"></div>
-      <noscript><p>作品一覧を表示するにはJavaScriptを有効にしてください。</p></noscript>
+    <section id="featured" aria-labelledby="featured-title">
+      <div class="select-heading">
+        <h2 id="featured-title">代表作 <small>GAME SELECT</small></h2>
+        <span id="workCount"></span>
+      </div>
+      <div class="selector">
+        <div id="workMenu" role="group" aria-label="代表作を選択">
+          <div class="work-term featured"><h3>チーム制作</h3></div>
+          <a class="archive-jump" href="#works">年度別の作品一覧へ ↓</a>
+        </div>
+        <div id="preview" aria-live="polite" aria-atomic="true"></div>
+      </div>
+      <noscript>作品一覧を表示するにはJavaScriptを有効にしてください。</noscript>
     </section>
-    <section class="section" id="about" aria-labelledby="about-title">
-      <h2 id="about-title">自己紹介</h2>
-      <p>専門学校でゲーム制作を学んでいます。シェーダーの制作に興味があり、ゲームの見た目をつくる表現について学んでいきたいと考えています。</p>
-      <dl class="facts">
-        <div><dt>使用言語</dt><dd class="skill-tags"><span>C</span><span>C++</span><span>C#</span><span>HLSL</span></dd></div>
-        <div><dt>使用ツール・API</dt><dd class="skill-tags"><span>DirectX 11</span><span>Unity</span><span>Unreal Engine</span><span>Maya</span></dd></div>
-        <div><dt>興味のある分野</dt><dd>シェーダー制作</dd></div>
-      </dl>
+    <section class="pair skills" aria-label="使用技術">
+      <div>
+        <h2>使用言語</h2>
+        <ul>
+          <li><img src="assets/icons/c.svg" alt="">C</li>
+          <li><img src="assets/icons/cplusplus.svg" alt="">C++</li>
+          <li><img src="assets/icons/csharp.svg" alt="">C#</li>
+          <li><img src="assets/icons/hlsl.svg" alt="">HLSL</li>
+        </ul>
+      </div>
+      <div>
+        <h2>ツール・API</h2>
+        <ul>
+          <li><img class="directx" src="assets/icons/directx11.svg" alt="">DirectX 11</li>
+          <li><img src="assets/icons/unity.svg" alt="">Unity</li>
+          <li><img src="assets/icons/unrealengine.svg" alt="">Unreal Engine</li>
+          <li><img src="assets/icons/maya.svg" alt="">Maya</li>
+        </ul>
+      </div>
     </section>
+    <section id="works" aria-labelledby="works-title">
+      <div class="select-heading">
+        <h2 id="works-title">年度別作品一覧 <small>ALL WORKS</small></h2>
+      </div>
+      <div id="workArchive"></div>
+    </section>
+    <div class="pair records">
+      <section>
+        <h2>受賞歴 <span lang="en">AWARDS</span></h2>
+        <ul>
+          <li><time datetime="2026-09-30">2026.09.30</time><strong>構成力賞</strong><br>夏の3Dゲーム 学内コンテスト</li>
+          <li><time datetime="2026-02-28">2026.02.28</time><strong>構成力賞</strong><br>DXオリジナルゲーム 学内コンペ</li>
+          <li><time datetime="2025-03-03">2025.03.03</time><strong>意欲賞</strong><br>オリジナルTPS学内コンペ</li>
+        </ul>
+      </section>
+      <section>
+        <h2>資格 <span lang="en">CERTIFICATIONS</span></h2>
+        <ul>
+          <li><time datetime="2026-08-18">2026.08.18</time><br>CGエンジニア検定 ベーシック</li>
+          <li><time datetime="2026-05-25">2026.05.25</time><br>基本情報技術者</li>
+          <li><time datetime="2024-10-24">2024.10.24</time><br>J検 情報システム試験 基本スキル</li>
+        </ul>
+      </section>
+    </div>
     <section class="section" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">連絡先</h2>
       <p>作品についてのご質問やご連絡は、メールでお願いします。</p>
